@@ -1,0 +1,33 @@
+(import io [println slurp])
+(import str [trim split parse-int])
+(import list [map reduce sort-by cons slice])
+
+(let INPUT "INPUT")
+(let TOP-N 3)
+(let data (INPUT | (slurp) | (trim) | (split "\n")))
+
+(let nums (data | (map parse-int)))
+
+(fn dict-pairs [dct]
+    ((keys dct) | (reduce (fn [acc key]
+        (cons acc (key . (get dct key)))
+    ) []))
+)
+
+(let all-pairs (nums | (reduce (fn [acc num]
+    (put acc num (+ (cond (has? acc num) (get acc num) 0) 1))
+) (dict)) | (dict-pairs) | (sort-by (fn [a b]
+    (< (snd a) (snd b))
+))))
+
+(fn mult-all-keys [pairs]
+    (reduce pairs (fn [acc pr]
+        (* acc (fst pr))
+    ) 1)
+)
+
+(let res1 (all-pairs | (slice (- (len all-pairs) TOP-N) (len all-pairs)) | (mult-all-keys)))
+(println "part1: " res1)
+
+(let res2 (all-pairs | (slice 0 TOP-N) | (mult-all-keys)))
+(println "part2: " res2)
