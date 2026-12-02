@@ -1,0 +1,63 @@
+(import io [println slurp])
+(import str [trim split])
+(import list [map reduce range])
+
+(let INPUT "INPUT")
+(let prog (INPUT | (slurp) | (trim) | (split "")))
+
+(let wps ["r" "o" "y" "g" "b" "v"])
+
+(fn traverse [wp-ix prog-ix dist]
+    (cond (>= prog-ix (len prog))
+        (- dist 1) ; deduct over-counting by 1 in the final move
+        (cond (>= wp-ix (len wps))
+            (traverse (- wp-ix (len wps)) prog-ix dist)
+            (cond (& (> dist 0) (= (get wps wp-ix) (get prog prog-ix)))
+                (traverse (+ wp-ix 1) (+ prog-ix 1) (+ dist 1))
+                (traverse (+ wp-ix 1) prog-ix (+ dist 1))
+            )
+        )
+    )
+)
+
+(let res1 (traverse 0 0 0))
+(println "res1: " res1)
+
+(let prog-budget (reduce prog (fn [acc point]
+    (put acc point (+ (cond (has? acc point) (get acc point) 0) 1))
+) (dict)))
+
+(fn next-best-wp-with-dist [budget-left wp-ix]
+    (fn _next [off]
+        (cond (<= off 0)
+            null
+            (
+                (let next-ix (mod (+ wp-ix off) (len wps)))
+                (let ch (get wps next-ix))
+                (cond (& (has? budget-left ch) (> (get budget-left ch) 0))
+                    (next-ix . off)
+                    (_next (- off 1))
+                )
+            )
+        )
+    )
+    (_next (len wps))
+)
+
+(fn traverse-if-only [wp-ix budget-left dist]
+    (let nwp (next-best-wp-with-dist budget-left wp-ix))
+    (cond (eq nwp null)
+        dist
+        (
+            (let next-ix (fst nwp))
+            (let plus-dist (snd nwp))
+            (let next-ch (get wps next-ix))
+            (let new-budget (put budget-left next-ch
+                (- (get budget-left next-ch) 1)))
+            (traverse-if-only next-ix new-budget (+ dist plus-dist))
+        )
+    )
+)
+
+(let res2 (traverse-if-only 0 prog-budget 0))
+(println "res2: " res2)
