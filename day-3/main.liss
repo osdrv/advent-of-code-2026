@@ -1,0 +1,131 @@
+(import io [println slurp])
+(import str [trim split])
+(import list [map reduce cons reverse sort-by])
+
+(let INPUT "INPUT")
+(let data (INPUT | (slurp) | (trim)))
+(let maps (data | (split "\n\n")))
+
+(fn parse-map [mp-str]
+    (mp-str | (split "\n") | (map (fn [line] (split line "") )))
+)
+
+(fn is-tree? [mp w h x y]
+    (cond (or (>= x w) (>= y h) (< x 0) (< y 0))
+        false
+        (eq (get (get mp y) x) "#")
+    )
+)
+
+(fn count-squares-at [mp w h x y]
+    (fn _next [cx cnt]
+        (cond (>= cx w)
+            cnt
+            (cond (is-tree? mp w h cx y)
+                (
+                    (let side (- cx x))
+                    (cond (and (is-tree? mp w h  x (+ y side))
+                               (is-tree? mp w h cx (+ y side)))
+                        (_next (+ cx 1) (+ cnt 1))
+                        (_next (+ cx 1) cnt)
+                    )
+                )
+                (_next (+ cx 1) cnt)
+            )
+        )
+    )
+    (_next (+ x 1) 0)
+)
+
+(fn count-squares [mp]
+    (let w (len (get mp 0)))
+    (let h (len mp))
+    (fn _next [cx cy cnt]
+        (cond (>= cy h)
+            cnt
+            (cond (>= cx w)
+                (_next 0 (+ cy 1) cnt)
+                (cond (is-tree? mp w h cx cy)
+                    (_next (+cx 1) cy (+ cnt (count-squares-at mp w h cx cy)))
+                    (_next (+ cx 1) cy cnt)
+                )
+            )
+        )
+    )
+    (_next 0 0 0)
+)
+
+(fn find-all-trees [mp]
+    (let w (len (get mp 0)))
+    (let h (len mp))
+    (fn _next [x y acc]
+        (cond (>= y h)
+            acc
+            (cond (>= x w)
+                (_next 0 (+ y 1) acc)
+                (cond (is-tree? mp w h x y)
+                    (_next (+ x 1) y (cons acc (x . y)))
+                    (_next (+ x 1) y acc)
+                )
+            )
+        )
+    )
+    (_next 0 0 [])
+)
+
+(fn mk-sq-key [p1 p2 p3 p4]
+    (sort-by [p1 p2 p3 p4] (fn [a b]
+        (cond (= (fst a) (fst b))
+            (< (snd a) (snd b))
+            (< (fst a) (fst b))
+        )
+    ))
+)
+
+(fn square-exists? [mp w h p1 p2]
+    (let dx (- (fst p2) (fst p1)))
+    (let dy (- (snd p2) (snd p1)))
+    (let p3 ((- (fst p2) dy) . (+ (snd p2) dx))) ; rot 90
+    (let p4 ((- (fst p3) dx) . (- (snd p3) dy))) ; rot 90 more
+    (let res (and (is-tree? mp w h (fst p3) (snd p3))
+               (is-tree? mp w h (fst p4) (snd p4))))
+    (let sq-key (cond res (str (mk-sq-key p1 p2 p3 p4)) null))
+    (res . sq-key)
+)
+
+(fn count-rotated-squares [mp]
+    (let trees (reverse (find-all-trees mp)))
+    (let num-trees (len trees))
+    (let w (len (get mp 0)))
+    (let h (len mp))
+    (fn _next-j [i j acc]
+        (cond (>= j num-trees)
+            acc
+            (
+                (let exists (square-exists? mp w h (get trees i) (get trees j)))
+                (cond (fst exists)
+                    (_next-j i (+ j 1) (put acc (snd exists) null))
+                    (_next-j i (+ j 1) acc)
+                )
+            )
+        )
+    )
+    (fn _next-i [i acc]
+        (cond (>= i num-trees)
+            acc
+            (_next-i (+ i 1) (_next-j i (+ i 1) acc))
+        )
+    )
+    (let res (_next-i 0 (dict)))
+    (len res)
+)
+
+(map maps (fn [mp-str]
+    (println "--------------------")
+    (println "Exloring map: \n" mp-str)
+    (let mp (parse-map mp-str))
+    (let res1 (count-squares mp))
+    (println "res1: " res1)
+    (let res2 (count-rotated-squares mp))
+    (println "res2: " res2)
+))
