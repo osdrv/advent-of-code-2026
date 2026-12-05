@@ -1,0 +1,89 @@
+(import io [println slurp])
+(import str [split trim substr join])
+(import list [map reduce])
+(import math [max min])
+
+(let INPUT "INPUT")
+(let data (INPUT | (slurp) | (trim) | (split "\n")))
+
+(let WILDCARD "?")
+
+; returns ( true . updated-mask ) if the string s is traversible
+; with mask mask at the offset off
+; return (false . null) otherwise
+(fn traverse-with-mask [s off init-mask]
+    (fn _next [i mask]
+        (cond (or (>= i (len mask))
+                  (>= (+ off i) (len s)))
+            (true . mask)
+            (
+                (let s-ch (get s (+ off i)))
+                (let m-ch (get mask i))
+                (cond (or (= s-ch m-ch)
+                          (= s-ch WILDCARD))
+                    (_next (+ i 1) mask)
+                    (cond (= m-ch WILDCARD)
+                        (
+                            (let new-mask (put mask i s-ch))
+                            ;(println "new mask: " new-mask)
+                            (_next (+ i 1) new-mask)
+                        )
+                        (false . null)
+                    )
+                )
+            )
+        )
+    )
+    (_next 0 init-mask)
+)
+
+(fn is-travesible? [s strlen]
+    ;(let init-mask (split (substr s 0 strlen) ""))
+    (let init-mask ((list:range strlen) | (reduce (fn [acc ix]
+        (put acc ix (get s ix))
+    ) (dict))))
+    ; (println "init-mask: " init-mask)
+    (fn _next [off mask]
+        (cond (>= off (len s))
+            (
+                (println "mask " mask " matching!")
+                true ; we're at the very end
+            )
+            (
+                ; returns ( is-traversible . updated-mask )
+                (let next-step (traverse-with-mask s off mask))
+                ; (println "next-step for offset " off " and mask " mask " returned " next-step)
+                (cond (fst next-step)
+                    (_next (+ off (len mask)) (snd next-step))
+                    false
+                )
+            )
+        )
+    )
+    (_next 0 init-mask)
+)
+
+(fn min-rep-substr [s]
+    (fn _next-len [cur-len]
+        (cond (> cur-len (len s))
+            (len s)
+            (cond (is-travesible? s cur-len)
+                (
+                    (println "I should stop here")
+                    cur-len
+                )
+                (_next-len (+ cur-len 1))
+            )
+        )
+    )
+    (_next-len 1)
+)
+
+(let res1 (reduce data (fn [acc s]
+    (println "input: " s)
+    (+ acc (min-rep-substr s))
+) 0))
+(println "res1: " res1)
+
+(let res2 (min-rep-substr (join data "")))
+(println "res2: " res2)
