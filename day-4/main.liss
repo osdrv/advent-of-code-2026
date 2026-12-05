@@ -8,6 +8,13 @@
 
 (let WILDCARD "?")
 
+(fn str-put [s ix ch]
+    (cond (or (>= ix (len s)) (< ix 0))
+        s
+        (+ (substr s 0 ix) ch (substr s (+ ix 1) (len s)))
+    )
+)
+
 ; returns ( true . updated-mask ) if the string s is traversible
 ; with mask mask at the offset off
 ; return (false . null) otherwise
@@ -24,8 +31,7 @@
                     (_next (+ i 1) mask)
                     (cond (= m-ch WILDCARD)
                         (
-                            (let new-mask (put mask i s-ch))
-                            ;(println "new mask: " new-mask)
+                            (let new-mask (str-put mask i s-ch))
                             (_next (+ i 1) new-mask)
                         )
                         (false . null)
@@ -38,17 +44,15 @@
 )
 
 (fn is-travesible? [s strlen]
-    ;(let init-mask (split (substr s 0 strlen) ""))
-    (let init-mask ((list:range strlen) | (reduce (fn [acc ix]
-        (put acc ix (get s ix))
-    ) (dict))))
+
+    (let init-mask (substr s 0 strlen))
+    ; (let init-mask ((list:range strlen) | (reduce (fn [acc ix]
+    ;     (put acc ix (get s ix))
+    ; ) (dict))))
     ; (println "init-mask: " init-mask)
     (fn _next [off mask]
         (cond (>= off (len s))
-            (
-                (println "mask " mask " matching!")
-                true ; we're at the very end
-            )
+            true ; we're at the very end
             (
                 ; returns ( is-traversible . updated-mask )
                 (let next-step (traverse-with-mask s off mask))
@@ -81,7 +85,9 @@
 
 (let res1 (reduce data (fn [acc s]
     (println "input: " s)
-    (+ acc (min-rep-substr s))
+    (let res (min-rep-substr s))
+    (println "result: " res)
+    (+ acc res)
 ) 0))
 (println "res1: " res1)
 
