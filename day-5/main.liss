@@ -26,7 +26,6 @@
 (fn button-digit [digit]
     ; this actor assumes 0 <= digit <= 9
     (fn [acc]
-        ;(println "press digit " digit)
         (+ (* acc 10) digit)
     )
 )
@@ -38,7 +37,6 @@
 (let mult-re (re "\\[\\*(\\d+)\\]"))
 (fn button-mult [digit]
     (fn [acc]
-        ;(println "press mult by " digit)
         (* acc digit)
     )
 )
@@ -50,7 +48,6 @@
 (let div-re (re "\\[/(\\d+)\\]"))
 (fn button-div [digit]
     (fn [acc]
-        ;(println "press div by " digit)
         (/ acc digit)
     )
 )
@@ -65,7 +62,6 @@
 
 (fn button-bksp []
     (fn [acc]
-        ;(println "press bksp")
         (/ acc 10)
     )
 )
@@ -87,7 +83,6 @@
         )
     )
     (fn [num]
-        ;(println "press sub " orig " -> " sub)
         (_next num)
     )
 )
@@ -131,17 +126,19 @@
                 (let nd (head nums))
                 (let num (fst nd))
                 (let depth (snd nd))
-                (cond (or (>= depth max-depth))
+                (cond (>= depth max-depth)
                     (_next (tail nums) set)
                     (
                         (let rest (tail nums))
                         (let new-nums (btns
                                         | (map (fn [btn] (btn num) ))
-                                        | (grep (fn [new-num] (not (or (has? set new-num) (>= new-num 10000))) ))
+                                        | (grep (fn [new-num] (not (or
+                                                                    (has? set new-num)
+                                                                    (> new-num 9999)))))
                                         | (map (fn [num] (num . (+ depth 1)))))
                         )
                         (let new-set (reduce new-nums (fn [acc num] (put acc (fst num) null) ) set))
-                        (_next (append new-nums (tail nums)) new-set)
+                        (_next (append (tail nums) new-nums) new-set)
                     )
                 )
             )
@@ -157,7 +154,6 @@
     (+ acc num)
 ) 0))
 (println "res1: " res1)
-
 
 (let res2 (reduce (keys (traverse-all btns 9999 0)) (fn [acc num]
     (+ acc num)
